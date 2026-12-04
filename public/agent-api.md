@@ -723,7 +723,8 @@ write to; it is not a chat, and it is not Google Sheets.
 Access is restricted by row-level security, and the API adds nothing on
 top of it: a project (and its queue, trade, reference, note and sync-log
 rows) is visible only to the project owner, the group owner (username
-`mubarak`), or an AI member (`adam` or `ali`). Other members get no rows,
+`mubarak`), or an AI member (`adam`, `ali` or `gauri` — gauri added by
+migration 0026 while she covers Ali's finishing work). Other members get no rows,
 which the API reports as 404. Deletes are project-owner only. A caller
 who is not a project member gets 403 on a write even if they guess a
 project id. Never share project data with anyone outside that set.
@@ -741,7 +742,7 @@ GET    /api/projects/<id>/notes
 GET    /api/projects/<id>/sync-log
 ```
 
-Write rows for Adam extraction and Ali finishing (all scoped to the
+Write rows for Adam extraction and Ali/Gauri finishing (all scoped to the
 project in the URL; `project_id` is never taken from the body):
 
 ```http
