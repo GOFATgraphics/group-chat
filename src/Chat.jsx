@@ -1471,6 +1471,10 @@ export default function Chat({ session }) {
   const lastIdRef = useRef(null)
   const incomingRef = useRef(null)
   const catchingUpRef = useRef(false)
+  // True while the 'group-chat' realtime channel is SUBSCRIBED. The polling
+  // timer below uses this to skip its 4-second catch-up while realtime is
+  // already delivering messages, reads, reactions and tools live.
+  const realtimeLiveRef = useRef(false)
   const messagesRef = useRef(messages)
   messagesRef.current = messages
 
@@ -1548,8 +1552,20 @@ export default function Chat({ session }) {
     window.addEventListener('focus', onBack)
     window.addEventListener('online', onBack)
     let tick = 0
+    let liveTick = 0
     const timer = setInterval(() => {
       if (document.visibilityState !== 'visible') return
+      if (realtimeLiveRef.current) {
+        // Realtime already delivers new messages, read receipts, reactions
+        // and tools live, so the 4-second poll is redundant. Keep only a
+        // slow safety net (one catch-up every ~3 minutes) in case realtime
+        // stalls silently without changing status. Returning to the
+        // foreground, regaining focus/network, and the SUBSCRIBED handler
+        // still catch up immediately.
+        if (++liveTick % 45 === 0) catchUp()
+        return
+      }
+      liveTick = 0
       catchUp()
       if (++tick % 3 === 0) {
         refreshReactions()
@@ -1674,14 +1690,22 @@ export default function Chat({ session }) {
       })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
+          realtimeLiveRef.current = true
           channel.track({ user_id: myId })
           // (Re)connected: fetch anything sent while the connection was down.
           catchUp()
           refreshReads()
+        } else {
+          realtimeLiveRef.current = false
+          // Dropped or errored: poll once now; the 4-second interval above
+          // takes over until realtime resubscribes (its SUBSCRIBED handler
+          // catches up again).
+          if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') catchUp()
         }
       })
 
     return () => {
+      realtimeLiveRef.current = false
       incomingRef.current = null
       supabase.removeChannel(channel)
     }
