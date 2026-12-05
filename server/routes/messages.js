@@ -6,9 +6,11 @@ import { takeDueTasks } from './tools.js'
 import { recordMessageUsage } from '../usageLedger.js'
 
 const MAX_WAIT_SECONDS = 25
-// 1 second between long-poll checks (was 150 ms): same 25 s wait, about
-// 6-7x fewer empty Supabase queries per wait, to cut Fluid Active CPU.
-const POLL_MS = 1000
+// 3 seconds between long-poll checks (was 1 s, before that 150 ms): same
+// 25 s wait, 3x fewer empty Supabase queries per wait than the 1 s version.
+// Log-ingestion check 5 Dec 2026: the API Gateway logs one line per REST
+// request and is ~93% of all log volume, so total request count is the burn.
+const POLL_MS = 3000
 
 // GET /api/messages
 //   Which conversation (default: the group chat plus your own direct messages):

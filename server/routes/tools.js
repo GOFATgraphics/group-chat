@@ -191,7 +191,16 @@ const schedule = route({
 })
 
 // Due AI tasks: returned once, then marked handled.
+// This runs on every GET /api/messages completion, but due tasks are rare —
+// at most one real table check per 20 s across the whole server; a task can
+// wait up to 20 s longer to surface (5 Dec 2026 log check: the bare select
+// ran on every single messages fetch).
+const TASK_CHECK_EVERY_MS = 20_000
+let lastTaskCheckAt = 0
 export async function takeDueTasks(sb) {
+  const now = Date.now()
+  if (now - lastTaskCheckAt < TASK_CHECK_EVERY_MS) return []
+  lastTaskCheckAt = now
   const { data } = await sb.from('scheduled_messages').select('id, content, send_at, repeat, group_id, recipient_id').eq('task_pending', true)
   if (!data?.length) return []
   await sb.from('scheduled_messages').update({ task_pending: false }).in('id', data.map((t) => t.id))

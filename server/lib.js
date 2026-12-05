@@ -54,9 +54,12 @@ export async function auth(req) {
 
 // ---- online status for API users ------------------------------------------
 // The app shows a member online if they have it open or used the API in the
-// last couple of minutes; record that, at most every 30 s per member.
+// last couple of minutes (ONLINE_WINDOW_MS = 2 min in src/Chat.jsx); record
+// that, at most every 60 s per member — half the window, so an active member
+// still shows continuously online, at half the touch_last_seen RPC calls
+// (5 Dec 2026 log check: those calls were ~1 in 6 of all REST requests).
 
-const ACTIVE_EVERY_MS = 30_000
+const ACTIVE_EVERY_MS = 60_000
 const lastTouched = new Map()
 
 export async function markActive(session, { force = false } = {}) {
@@ -198,6 +201,18 @@ export function body(req) {
   return {}
 }
 
+// Username lookups for present(): the id→username list changes rarely, so
+// reuse one fetch for 30 s across callers instead of re-selecting the whole
+// profiles table on every messages read (5 Dec 2026 log check).
+const PROFILES_TTL_MS = 30_000
+let profilesCache = { at: 0, rows: null }
+async function allProfiles(sb) {
+  if (profilesCache.rows && Date.now() - profilesCache.at < PROFILES_TTL_MS) return profilesCache.rows
+  const rows = check(await sb.from('profiles').select('id, username'))
+  profilesCache = { at: Date.now(), rows }
+  return rows
+}
+
 // Adds usernames, reactions and short-lived download URLs to message rows.
 // A message can carry up to 5 attachments in message_attachments (0018);
 // the legacy single attachment columns stay as the first attachment.
@@ -222,7 +237,7 @@ export async function present(sb, rows) {
   const extraPaths = extraRows.map((r) => r.attachment_path).filter(Boolean)
   const paths = [...new Set([...legacyPaths, ...extraPaths])]
   const [profiles, reactions, signed, groups] = await Promise.all([
-    sb.from('profiles').select('id, username').then((r) => check(r)),
+    allProfiles(sb),
     sb.from('reactions').select('message_id, user_id, emoji').in('message_id', ids).then((r) => check(r)),
     paths.length ? sb.storage.from(BUCKET).createSignedUrls(paths, URL_TTL_SECONDS).then((r) => r.data ?? []) : [],
     groupIds.length ? sb.from('chat_groups').select('id, name').in('id', groupIds).then((r) => check(r)) : [],
