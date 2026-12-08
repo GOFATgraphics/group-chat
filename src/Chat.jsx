@@ -2638,11 +2638,12 @@ export default function Chat({ session }) {
       {!(isRestricted && showAgentHome) && (
       <div className="pane-list-wrap" inert={!wide && displayScreen === 'chat'}>
         <ChatList
-          // Restricted users get neither Projects nor Usage from the list:
-          // Usage shows Adam/Ali token totals (admin info) and Projects is
-          // the team's workspace — a public-signup user is here for their
-          // assigned agent only. ChatList hides both sections when null.
-          onOpenProjects={isRestricted ? null : openProjects}
+          // Restricted users get no Usage from the list: it shows Adam/Ali
+          // token totals (admin info). Projects is different: the entry
+          // shows only when the projects fetch returned a project for
+          // them (RLS decides — Mark has the Mercancia project, other
+          // restricted users get an empty list and no entry).
+          onOpenProjects={!isRestricted || projects.length > 0 ? openProjects : null}
           onOpenUsage={isRestricted ? null : openUsage}
           items={listItems}
           me={me.username}

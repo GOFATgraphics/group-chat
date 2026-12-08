@@ -730,7 +730,9 @@ top of it: a project (and its queue, trade, reference, note and sync-log
 rows) is visible only to the project owner, the group owner (username
 `mubarak`), or an AI member (`adam`, `ali`, `gauri` or `nadia` — gauri added by
 migration 0026 while she covers Ali's finishing work, nadia added by
-migration 0027 to take over Ali's logging / trade-finishing job). Omar
+migration 0027 to take over Ali's logging / trade-finishing job), plus
+Mark (`mark.allen`, migration 0028) for the Mercancia project only.
+Omar
 does extraction and is deliberately not in this list, exactly as Anurag
 never was: he works through extraction notes in the Mercancia chat, not
 through Projects rows. Other members get no rows,
