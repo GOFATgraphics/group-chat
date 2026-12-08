@@ -2687,7 +2687,7 @@ export default function Chat({ session }) {
   }
 
   if (projectScreen) {
-    if (projectScreen.page === 'list') {
+    if (projectScreen.page === 'list' || (projectScreen.page === 'create' && isRestricted)) {
       return (
         <>
           <ProjectsList
@@ -2695,6 +2695,7 @@ export default function Chat({ session }) {
             loading={projectsLoading}
             error={projectsError}
             onCreate={() => setProjectScreen({ page: 'create' })}
+            canCreate={!isRestricted}
             onOpen={(project) => setProjectScreen({ page: 'dashboard', project })}
             onBack={() => setProjectScreen(null)}
           />

@@ -199,7 +199,7 @@ const SIDEBAR_TABS = [
   ['log', 'Sync log'],
 ]
 
-export function ProjectsList({ projects, loading, error, onCreate, onOpen, onBack }) {
+export function ProjectsList({ projects, loading, error, onCreate, onOpen, onBack, canCreate = true }) {
   return (
     <main className="project-page project-page-list" aria-label="Projects">
       <header className="project-header">
@@ -207,9 +207,11 @@ export function ProjectsList({ projects, loading, error, onCreate, onOpen, onBac
           <button className="project-back" onClick={onBack} aria-label="Back to chats">
             &lsaquo; Back to chats
           </button>
-          <button className="project-list-new" onClick={onCreate} aria-label="Create new project">
-            + New
-          </button>
+          {canCreate ? (
+            <button className="project-list-new" onClick={onCreate} aria-label="Create new project">
+              + New
+            </button>
+          ) : null}
         </div>
         <h1>Projects</h1>
       </header>
@@ -218,7 +220,7 @@ export function ProjectsList({ projects, loading, error, onCreate, onOpen, onBac
       ) : loading ? (
         <p className="project-empty">Loading projects…</p>
       ) : projects.length === 0 ? (
-        <p className="project-empty">No projects yet. Create one to open its dashboard.</p>
+        <p className="project-empty">{canCreate ? 'No projects yet. Create one to open its dashboard.' : 'No projects yet.'}</p>
       ) : (
         <ul className="project-list">
           {projects.map((p) => (
