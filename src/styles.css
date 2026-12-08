@@ -3699,3 +3699,29 @@ mark { background: color-mix(in srgb, #ffd60a 55%, transparent); color: inherit;
   .status-approved { background: #1e3a26; color: #7ee2a0; }
   .status-rejected { background: #38383a; color: #e5e5ea; }
 }
+
+/* Projects list/create pages in dark mode (8 Dec 2026): the Admin2
+   block above hardcodes a light page background (#f0f2f5) while the
+   text follows --text, so in system dark mode the Projects list was
+   white text on a white page (Mark's account screenshot). The wide
+   dashboard already switches via --prem-*; this covers the plain
+   .project-page screens and the admin tokens they use. */
+@media (prefers-color-scheme: dark) {
+  .project-page { background: var(--bg); }
+  .project-page .admin-content { background: var(--bg); }
+  .project-page {
+    --admin-line: #38383a; --admin-line-soft: #2c2c2e; --admin-text: #f5f5f7;
+    --admin-muted: #aeaeb2; --admin-active-bg: #1c1c1e;
+  }
+  .project-page .admin-kpi, .project-page .admin-sidebar { background: #1c1c1e; }
+  .project-page .raw-message-btn, .project-page .project-pager-btn,
+  .project-page .db-toggle, .project-page .db-chip,
+  .project-page .project-loadmore .project-pager-btn { background: #1c1c1e; }
+  .project-page .admin-sidebar-search input {
+    background: #1c1c1e; border-color: #38383a; color: #f5f5f7;
+  }
+  .project-page .admin-sidebar-search input::placeholder { color: #aeaeb2; }
+  .project-page .admin-nav-badge { background: #38383a; color: #f5f5f7; }
+  .project-page .admin-nav-item.active .admin-nav-badge { background: #2c2c2e; }
+  .project-page .db-search input { background: #1c1c1e; color: #f5f5f7; }
+}
