@@ -289,6 +289,12 @@ export default function Chat({ session }) {
   const [flashId, setFlashId] = useState(null)
   const pendingJumpRef = useRef(null)
   const [dmPeers, setDmPeers] = useState([])
+  // Cleared history (migration 0029): conv_key -> highest message id
+  // hidden from me in that conversation. Clearing is for me only — the
+  // other side and the agents keep everything; the chat stays listed.
+  const [clears, setClears] = useState({})
+  const clearsRef = useRef(clears)
+  clearsRef.current = clears
   const [ownerPairs, setOwnerPairs] = useState([])
   const [lightbox, setLightbox] = useState(null) // { url, name, type } for the full-screen viewer
   const [uploadProgress, setUploadProgress] = useState({}) // draft id -> 0..1
@@ -658,6 +664,20 @@ export default function Chat({ session }) {
     [myId],
   )
 
+  // True when this message is inside history I cleared (0029): hidden
+  // from my message list, preview, unread counts, pins and search.
+  // Owner-view conversations are never cleared.
+  const isClearedMsg = useCallback(
+    (m) => {
+      if (!m || typeof m.id !== 'number') return false
+      const { key, owner } = notifyTarget(m)
+      if (owner) return false
+      const boundary = clearsRef.current[key]
+      return boundary != null && m.id <= boundary
+    },
+    [notifyTarget],
+  )
+
   // ---- chat list ---------------------------------------------------------
   const lastRef = useRef(lastByKey)
   lastRef.current = lastByKey
@@ -678,18 +698,31 @@ export default function Chat({ session }) {
   // read in that conversation.
   const loadInbox = useCallback(async () => {
     if (!myId) return
-    const [{ data: groupRows }, { data: dmRows }, { data: readRows }] = await Promise.all([
+    const [{ data: groupRows }, { data: dmRows }, { data: readRows }, { data: clearRows }] = await Promise.all([
       supabase.from('messages').select(PREVIEW_FIELDS).is('recipient_id', null).order('id', { ascending: false }).limit(300),
       supabase.from('messages').select(PREVIEW_FIELDS).not('recipient_id', 'is', null).order('id', { ascending: false }).limit(600),
       supabase.from('message_reads').select('message_id').eq('user_id', myId).order('message_id', { ascending: false }).limit(800),
+      // Cleared history (0029). Before the migration the table does not
+      // exist and this returns no data — clearing simply stays off.
+      supabase.from('chat_clears').select('conv_key, cleared_up_to_id').eq('user_id', myId),
     ])
+    const clearMap = {}
+    for (const r of clearRows ?? []) clearMap[r.conv_key] = r.cleared_up_to_id
+    clearsRef.current = clearMap
+    setClears(clearMap)
+    // If the open chat painted cleared messages from cache before the
+    // clears arrived, take them off screen now.
+    setMessages((prev) => prev.filter((m) => typeof m.id !== 'number' || m.id > (clearMap[viewKey(viewRef.current)] ?? -1)))
     const readIds = new Set((readRows ?? []).map((r) => r.message_id))
     const byKey = {}
     for (const m of [...(groupRows ?? []), ...(dmRows ?? [])]) {
       const { key, owner } = notifyTarget(m)
-      ;(byKey[key] ??= { owner, rows: [] }).rows.push(m)
+      // Peers register even when every message is cleared, so the chat
+      // stays in the list with an empty preview.
       if (owner) addOwnerPair(m.user_id, m.recipient_id)
       else if (m.recipient_id) addDmPeer(m.user_id === myId ? m.recipient_id : m.user_id)
+      if (!owner && clearMap[key] != null && m.id <= clearMap[key]) continue
+      ;(byKey[key] ??= { owner, rows: [] }).rows.push(m)
     }
     const last = {}
     const counts = {}
@@ -710,7 +743,11 @@ export default function Chat({ session }) {
     }
     setLastByKey((prev) => {
       const next = { ...last }
-      for (const [key, m] of Object.entries(prev)) if (!next[key] || m.id > next[key].id) next[key] = m
+      for (const [key, m] of Object.entries(prev)) {
+        // A cached preview inside cleared history never comes back.
+        if (clearMap[key] != null && m.id <= clearMap[key]) continue
+        if (!next[key] || m.id > next[key].id) next[key] = m
+      }
       return next
     })
     setUnread((prev) => {
@@ -720,6 +757,9 @@ export default function Chat({ session }) {
         if (key === open) continue
         if (n > (next[key] ?? 0)) next[key] = n
       }
+      // A cleared chat with nothing newer has no unread, whatever an
+      // earlier count said.
+      for (const key of Object.keys(clearMap)) if (!(key in counts)) next[key] = 0
       return next
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1194,6 +1234,10 @@ export default function Chat({ session }) {
   }
 
   function filterConversation(query, v) {
+    // Cleared history (0029): nothing at or below my clear boundary is
+    // ever loaded for me again. Owner views are never cleared.
+    const boundary = v.type === 'owner' ? null : clearsRef.current[viewKey(v)]
+    if (boundary != null) query = query.gt('id', boundary)
     if (v.type === 'group') {
       return v.groupId ? query.eq('group_id', v.groupId) : query.is('recipient_id', null).is('group_id', null)
     }
@@ -1397,8 +1441,10 @@ export default function Chat({ session }) {
     // old behaviour — blank screen with "Loading messages…" until the
     // fetch returns. Reactions, reads and photos are re-fetched fresh for
     // the cached rows, so nothing stale is shown for long.
-    const cached = readConvCache(myId, viewKey(view))
-    if (cached) {
+    const boundary = view.type === 'owner' ? null : clearsRef.current[viewKey(view)]
+    const cachedAll = readConvCache(myId, viewKey(view))
+    const cached = cachedAll?.filter((m) => boundary == null || m.id > boundary)
+    if (cached?.length) {
       setMessages(cached)
       setHasMore(cached.length === CONV_CACHE_KEEP)
       setLoading(false)
@@ -1744,7 +1790,7 @@ export default function Chat({ session }) {
       .order('pinned_at', { ascending: false })
       .limit(100)
     const v = viewRef.current
-    setPins((data ?? []).map((p) => p.messages).filter((m) => m && isMessageForView(m, v)))
+    setPins((data ?? []).map((p) => p.messages).filter((m) => m && isMessageForView(m, v) && !isClearedMsg(m)))
   }
 
   // Polls for the poll messages on screen (their text starts with 📊).
@@ -2242,6 +2288,45 @@ export default function Chat({ session }) {
     if (paths.length) supabase.storage.from(BUCKET).remove(paths)
   }
 
+  // Clear this chat's history for me only (migration 0029). The chat
+  // stays in the list, new messages show as normal, and the other side
+  // — including an AI agent's memory — keeps everything.
+  async function clearHistory() {
+    if (viewRef.current.type === 'owner') return
+    const v = viewRef.current
+    const key = viewKey(v)
+    const name = v.type === 'group' ? (v.groupId ? groups[v.groupId]?.name ?? 'this group' : 'Group Chat') : profiles[v.peerId] ?? 'this chat'
+    if (!window.confirm(`Clear history in ${name}? Messages are removed from your view only. The other side keeps theirs, and the chat stays in your list.`)) return
+    const { data } = await filterConversation(
+      supabase.from('messages').select('id').order('id', { ascending: false }).limit(1),
+      v,
+    )
+    const upTo = data?.[0]?.id ?? lastByKey[key]?.id ?? clearsRef.current[key] ?? 0
+    const { error: err } = await supabase
+      .from('chat_clears')
+      .upsert({ user_id: myId, conv_key: key, cleared_up_to_id: upTo, updated_at: new Date().toISOString() })
+    if (err) return setError(err.message)
+    const nextClears = { ...clearsRef.current, [key]: upTo }
+    clearsRef.current = nextClears
+    setClears(nextClears)
+    setMessages((prev) => prev.filter((m) => typeof m.id !== 'number' || m.id > upTo))
+    setPins((prev) => prev.filter((m) => m.id > upTo))
+    setHasMore(false)
+    setLastByKey((prev) => {
+      if (!prev[key] || prev[key].id > upTo) return prev
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+    clearUnread(key)
+    try {
+      localStorage.removeItem(CONV_CACHE_KEY(myId, key))
+    } catch {
+      // Storage unavailable: the boundary filter on cache read covers it.
+    }
+    setShowMembers(false)
+  }
+
   // ---- render --------------------------------------------------------------
 
   const items = useMemo(() => buildItems(messages), [messages])
@@ -2661,6 +2746,7 @@ export default function Chat({ session }) {
           // searches every message they can read, including Group Chat
           // history. ChatList disables the search section when this is null.
           onOpenMessage={isRestricted ? null : openMessage}
+          isCleared={isClearedMsg}
           chatNameOf={(m) =>
             m.group_id
               ? groups[m.group_id]?.name ?? 'Group'
@@ -3053,6 +3139,13 @@ export default function Chat({ session }) {
                 </ul>
               </>
             )}
+            {!isOwnerView && (
+              <div className="group-actions">
+                <button className="danger" onClick={clearHistory}>
+                  Clear history
+                </button>
+              </div>
+            )}
             {currentGroup && (
               <div className="group-actions">
                 {isOwner && <button onClick={renameGroup}>Rename group</button>}
@@ -3091,6 +3184,7 @@ export default function Chat({ session }) {
           title={isGroup ? groupTitle : isOwnerView ? ownerPairLabel : peerName}
           profiles={profiles}
           isMessageForView={isMessageForView}
+          clearedUpTo={isOwnerView ? null : clears[viewKey(view)] ?? null}
           onOpen={openMessage}
           onClose={() => setToolSheet(null)}
         />
@@ -4732,7 +4826,7 @@ const ReplyArrow = () => (
 )
 
 // Search one chat's whole history; tap a result to jump to it.
-function ChatSearchSheet({ view, title, profiles, isMessageForView, onOpen, onClose }) {
+function ChatSearchSheet({ view, title, profiles, isMessageForView, clearedUpTo, onOpen, onClose }) {
   const [q, setQ] = useState('')
   const filters =
     view.type === 'group'
@@ -4743,7 +4837,7 @@ function ChatSearchSheet({ view, title, profiles, isMessageForView, onOpen, onCl
         ? { p_with: view.peerId }
         : {}
   const { results, loading, query } = useMessageSearch(q, filters)
-  const shown = results.filter((m) => isMessageForView(m, view))
+  const shown = results.filter((m) => isMessageForView(m, view) && (clearedUpTo == null || m.id > clearedUpTo))
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet tool-sheet search-sheet" role="dialog" aria-label="Search this chat" onClick={(e) => e.stopPropagation()}>

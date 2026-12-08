@@ -7,10 +7,12 @@ import { AIBadge, KIND_ICON, XIcon, SearchIcon as SearchGlyph } from './icons.js
 // chats), newest first, with the last message, its time, unread count, who's
 // online and who's typing. On wide screens it stays beside the open chat.
 
-export default function ChatList({ items, me, myAvatar, activeKey, onOpen, onSettings, onNewGroup, Avatar, profiles = {}, avatars = {}, chatNameOf, onOpenMessage, onOpenProjects, onOpenUsage, agentRequests = [], onOpenRequest }) {
+export default function ChatList({ items, me, myAvatar, activeKey, onOpen, onSettings, onNewGroup, Avatar, profiles = {}, avatars = {}, chatNameOf, onOpenMessage, onOpenProjects, onOpenUsage, agentRequests = [], onOpenRequest, isCleared }) {
   const [query, setQuery] = useState('')
   // Typing two or more letters also searches every message you can read.
-  const found = useMessageSearch(onOpenMessage ? query : '')
+  // History the user cleared for themselves never shows in results.
+  const foundRaw = useMessageSearch(onOpenMessage ? query : '')
+  const found = { ...foundRaw, results: foundRaw.results.filter((m) => !isCleared?.(m)) }
   const q = query.trim().toLowerCase()
   const shown = q ? items.filter((c) => c.title.toLowerCase().includes(q) || (c.preview ?? '').toLowerCase().includes(q)) : items
   const chats = shown.filter((c) => !c.owner)

@@ -206,6 +206,11 @@ Fetching messages marks the ones the agent received as **read**, so senders
 see blue ticks exactly as if a person had opened the chat. Add `mark_read=0`
 to just peek. With a webhook, mark them yourself:
 
+A user can clear a chat's history in the app. That clears their view
+only: the messages, and your memory of the conversation, are unchanged.
+If a user says they cleared history, they mean their screen is empty —
+you still have the full conversation here.
+
 ```http
 POST /api/read
 { "message_ids": [412, 413] }
