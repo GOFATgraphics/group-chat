@@ -3725,3 +3725,75 @@ mark { background: color-mix(in srgb, #ffd60a 55%, transparent); color: inherit;
   .project-page .admin-nav-item.active .admin-nav-badge { background: #2c2c2e; }
   .project-page .db-search input { background: #1c1c1e; color: #f5f5f7; }
 }
+
+/* ── Projects list + create redesign (8 Dec 2026, Ahmad) ──────────
+   iOS-style cards on the app's own tokens, so light and dark both
+   work: page = --fill, cards = --raised, text = --text. Scoped to
+   .project-page-list / .project-page-create; the dashboard
+   (.project-page-wide.pd-merge) is untouched. */
+.project-page.project-page-list,
+.project-page.project-page-create {
+  background: var(--fill);
+  color: var(--text);
+  max-width: 760px;
+  padding: calc(16px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
+}
+.project-page-list .project-header,
+.project-page-create .project-header { gap: 4px; margin-bottom: 20px; }
+.project-page-list .project-header h1,
+.project-page-create .project-header h1 {
+  font-size: 34px; font-weight: 800; letter-spacing: -0.02em; margin-top: 10px;
+}
+.project-page-list .project-back,
+.project-page-create .project-back { font-size: 17px; font-weight: 500; }
+.project-page-list .project-list-new {
+  background: var(--blue); color: #ffffff; border: 0;
+  padding: 10px 20px; font-size: 16px; font-weight: 700;
+  box-shadow: 0 4px 14px rgba(11, 132, 254, 0.35);
+}
+.project-page-list .project-list-new:active { transform: scale(0.97); }
+.project-page-list .project-list { margin-top: 4px; display: flex; flex-direction: column; gap: 12px; }
+.project-page-list .project-row {
+  background: var(--raised);
+  border: 0.5px solid var(--separator);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: transform 0.12s ease;
+}
+.project-page-list .project-row:active { transform: scale(0.99); }
+.project-page-list .project-row-name { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.project-page-list .project-row-arrow {
+  flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--fill); color: var(--muted);
+  display: grid; place-items: center; font-size: 18px; line-height: 1;
+}
+.project-page-list .project-empty,
+.project-page-create .project-empty {
+  background: var(--raised); border: 0.5px solid var(--separator);
+  border-radius: 18px; padding: 32px 20px; text-align: center;
+  color: var(--muted); font-size: 16px;
+}
+.project-page-create form {
+  background: var(--raised); border: 0.5px solid var(--separator);
+  border-radius: 20px; padding: 22px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+.project-page-create .project-label {
+  margin: 0 0 10px; font-size: 13px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+}
+.project-page-create .project-input {
+  background: var(--fill); border: 0.5px solid var(--separator);
+  border-radius: 12px; padding: 14px 16px; font-size: 17px; color: var(--text);
+}
+.project-page-create .project-done-btn {
+  width: 100%; margin-top: 18px; padding: 15px;
+  border-radius: 14px; font-size: 17px; font-weight: 700;
+}
+@media (max-width: 640px) {
+  .project-page.project-page-list,
+  .project-page.project-page-create { padding-left: 16px; padding-right: 16px; }
+  .project-page-list .project-header h1,
+  .project-page-create .project-header h1 { font-size: 30px; }
+}

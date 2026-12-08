@@ -201,7 +201,7 @@ const SIDEBAR_TABS = [
 
 export function ProjectsList({ projects, loading, error, onCreate, onOpen, onBack }) {
   return (
-    <main className="project-page" aria-label="Projects">
+    <main className="project-page project-page-list" aria-label="Projects">
       <header className="project-header">
         <div className="project-list-topbar">
           <button className="project-back" onClick={onBack} aria-label="Back to chats">
@@ -240,7 +240,7 @@ export function CreateProject({ onDone, onBack, onBackToChats, error }) {
   const [name, setName] = useState('')
   const trimmed = name.trim()
   return (
-    <main className="project-page" aria-label="Create a project">
+    <main className="project-page project-page-create" aria-label="Create a project">
       <header className="project-header">
         <div className="project-header-actions">
           <button className="project-back" onClick={onBack} aria-label="Back to projects">
