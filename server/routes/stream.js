@@ -74,7 +74,11 @@ function matchesScope(row, scope) {
     const pair = [row.user_id, row.recipient_id].sort().join(',')
     return pair === [userId, peerId].sort().join(',')
   }
-  if (row.group_id != null) return false
+  // Default scope: main group, own DMs, and named groups the agent is
+  // a member of (Mercancia etc). Before 8 Dec 2026 named-group messages
+  // were filtered out of live events and only arrived on the reconnect
+  // catch-up, adding up to 50 seconds of delay.
+  if (row.group_id != null) return scope.groupIds?.has(row.group_id) ?? false
   return row.recipient_id == null || row.recipient_id === userId || row.user_id === userId
 }
 
@@ -101,8 +105,17 @@ export default async function handler(req, res) {
     scope = { conversation: 'group' }
     scope.query = (query) => query.is('recipient_id', null).is('group_id', null)
   } else {
-    scope = {}
-    scope.query = (query) => query.or(`recipient_id.is.null,recipient_id.eq.${userId},user_id.eq.${userId}`)
+    // Default scope includes named groups the agent belongs to.
+    const memberRows = check(
+      await sb.from('chat_group_members').select('group_id').eq('user_id', userId),
+    )
+    const groupIds = new Set(memberRows.map((r) => r.group_id))
+    scope = { groupIds }
+    const groupClause = groupIds.size ? `,group_id.in.(${[...groupIds].join(',')})` : ''
+    scope.query = (query) =>
+      query.or(
+        `and(recipient_id.is.null,group_id.is.null),recipient_id.eq.${userId},user_id.eq.${userId}${groupClause}`,
+      )
   }
   const filter = { userId, fromOthers, ...scope }
   const base = () => {

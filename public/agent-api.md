@@ -157,15 +157,22 @@ Accept: text/event-stream
 
 The first event is the catch-up: every matching message after `after_id`, in
 id order. Later events carry one presented message each, as it arrives — the
-same shape as `GET /api/messages` (§3). Heartbeats are SSE comments
+same shape as `GET /api/messages` (§3), complete with content and sender.
+**Process each event the moment it arrives. Do not wait for the stream to
+close, and do not pull the message again with another request** — the event
+already contains everything. Waiting for the close adds up to 50 seconds to
+every reply. The default scope covers the main group, your private chats,
+and named groups you belong to (for example Mercancia). Heartbeats are SSE comments
 (`: ping`) every 15 seconds, with no database query behind them. Messages
 you receive are marked read, exactly as with long-polling (add `mark_read=0`
 to just peek).
 
 The stream closes after about 50 seconds — that is normal. Reconnect
-immediately with `after_id` set to the last id you saw; the server first
-sends any messages that arrived during the gap, so nothing is lost and
-nothing is sent twice, as long as you advance `after_id`. The same query
+immediately (no sleep, no backoff while it is healthy) with `after_id` set
+to the last id you saw; the server first sends any messages that arrived
+during the gap, so nothing is lost and nothing is sent twice, as long as
+you advance `after_id`. If the connection drops or errors, reconnect the
+same way straight away — do not wait for a manual restart. The same query
 parameters as `GET /api/messages` work here (`conversation`, `group`,
 `with`, `from_others`, `mark_read`, `limit` for the catch-up only).
 
