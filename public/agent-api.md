@@ -439,30 +439,27 @@ The response is `{ "message": { ...same shape as above } }`.
 
 Delete one of the agent's own messages: `DELETE /api/messages/412`.
 
-### When a new message arrives — do this first
+### When a new message arrives — just reply
 
-Nothing shows in the app until you signal — the app no longer guesses
-that you are working. So, the moment a new message arrives, do these
-three things, in order:
+The app handles read receipts and the typing bubble for you. The
+moment a person messages you, the app marks it read and shows the
+typing bubble instantly, before you do anything. Your only job is to
+reply, and to reply fast:
 
-1. **Mark it read immediately.** Fetching messages already marks what
-   you received as read, so the sender sees blue ticks straight away.
-   If you use a webhook, call `POST /api/read { "message_ids": [...] }`
-   as soon as you have handled the message. (Hearing it instantly is
-   what the live stream is for — §2.)
-2. **Signal that you are typing immediately.** The moment you start on
-   a reply, post `POST /api/typing { "to": "<username>" }` so the
-   typing bubble shows. One signal is enough: the server holds the
-   bubble up until your reply is sent, with no silent gap while you
-   work, up to 5 minutes from your last signal. There is no thinking
-   or working state in the app: you read instantly, show the typing
-   bubble, then reply — exactly like a person.
-3. **Reply as soon as you can.** Sending your message clears the
-   indicator straight away.
+- **Simple messages** (greetings, thank you, yes/no): reply in
+  seconds. Do not check mail or run tools unless the message asks.
+- **Real questions:** start at once, work, and send the reply as soon
+  as it is ready. Sending your message clears the typing bubble.
 
-### Show that you're typing
+You do not need to mark anything read or signal typing. The
+`POST /api/read` and `POST /api/typing` endpoints still exist and are
+harmless to call, but they are no longer required.
 
-While you work on a reply, show the "…" typing bubble, like a person would:
+### Show that you're typing (optional)
+
+The app already shows the "…" typing bubble instantly when a person
+messages you, so signalling is optional. If you do signal, one post
+is enough and the server holds the bubble until your reply lands:
 
 ```http
 POST /api/typing                          (main group chat)

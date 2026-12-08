@@ -2415,7 +2415,9 @@ export default function Chat({ session }) {
       if (others.length && others.every((id) => readers.includes(id))) return { label: 'Read by everyone', time, read: true }
       return { label: `Read by ${readers.map((id) => profiles[id] ?? 'someone').join(', ')}`, time, read: true }
     }
-    return readers.includes(view.peerId) ? { label: 'Read', time, read: true } : { label: 'Delivered' }
+    return readers.includes(view.peerId) || aiIds.has(view.peerId)
+      ? { label: 'Read', time, read: true }
+      : { label: 'Delivered' }
   }
 
   const memberIds = Object.keys(profiles)
@@ -2444,7 +2446,23 @@ export default function Chat({ session }) {
         .map(([id]) => id),
     ]),
   ]
-  const typingNames = typing.typers.map((id) => profiles[id]).filter(Boolean)
+  // Instant typing for AI chats (Ahmad, 8 Dec 2026): the app shows the
+  // typing bubble the moment a person messages an AI agent; the agent's
+  // only job is to reply. Shown while the latest message is mine, under
+  // 5 minutes old, and no reply has landed yet. The agent's own typing
+  // signal still works and simply merges in.
+  const lastMessage = messages[messages.length - 1]
+  const aiAwaitingReply =
+    !isGroup &&
+    peerId &&
+    aiIds.has(peerId) &&
+    lastMessage &&
+    lastMessage.user_id === myId &&
+    lastMessage._status !== 'failed' &&
+    clock - Date.parse(lastMessage.created_at) < 5 * 60 * 1000
+  const typers =
+    aiAwaitingReply && !typing.typers.includes(peerId) ? [...typing.typers, peerId] : typing.typers
+  const typingNames = typers.map((id) => profiles[id]).filter(Boolean)
   const headerTyping = typingNames.length > 0
   // No thinking/working state: an agent's working signal shows exactly
   // like a person typing — the three-dot bubble and a "typing…"
@@ -2872,7 +2890,7 @@ export default function Chat({ session }) {
                   ? otherMemberIds.length > 0 &&
                     otherMemberIds.every((id) => (reads[item.msg.id] ?? []).includes(id))
                   : peerId
-                    ? (reads[item.msg.id] ?? []).includes(peerId)
+                    ? (reads[item.msg.id] ?? []).includes(peerId) || aiIds.has(peerId)
                     : false)
               }
               readOnly={readOnly}
@@ -2885,7 +2903,7 @@ export default function Chat({ session }) {
                     : (reads[item.msg.id] ?? []).some((id) => id !== myId)
                       ? 'partial'
                       : 'sent'
-                  : peerId && (reads[item.msg.id] ?? []).includes(peerId)
+                  : peerId && ((reads[item.msg.id] ?? []).includes(peerId) || aiIds.has(peerId))
                     ? 'read'
                     : 'sent')
               }
@@ -2919,7 +2937,7 @@ export default function Chat({ session }) {
             />
           ),
         )}
-        {typing.typers.map((id) => {
+        {typers.map((id) => {
           // The message-list bubble is always the original three dots,
           // for agents exactly as for people — no thinking state.
           return (
