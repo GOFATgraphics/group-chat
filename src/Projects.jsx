@@ -346,6 +346,7 @@ const PD_ICONS = {
   references: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>,
   notes: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>,
   log: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10" /><path d="M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>,
+  chats: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg>,
 }
 const when = (v) => {
   try {
@@ -522,10 +523,6 @@ export function ProjectDashboard({ project, token, onBack, onBackToChats }) {
     setMobileMenuOpen(false)
     if (onBackToChats) onBackToChats()
     else onBack()
-  }
-  const goToProjects = () => {
-    setMobileMenuOpen(false)
-    onBack()
   }
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -975,13 +972,14 @@ export function ProjectDashboard({ project, token, onBack, onBackToChats }) {
               {tabBadge(key) != null ? <span className="pd-nav-badge">{tabBadge(key)}</span> : null}
             </button>
           ))}
+          {'chats'.includes(sidebarQuery.trim().toLowerCase()) ? (
+            <button type="button" data-tooltip="Chats" className="pd-nav-item" onClick={goToChats}>
+              <span className="pd-active-indicator" aria-hidden="true" />
+              <span className="pd-nav-icon" aria-hidden="true">{PD_ICONS.chats}</span>
+              <span className="pd-nav-label">Chats</span>
+            </button>
+          ) : null}
         </nav>
-        <p className="admin-sidebar-label">Help</p>
-        <div className="admin-sidebar-foot">
-          <button type="button" className="pd-nav-item" onClick={goToChats}><span className="pd-nav-icon" aria-hidden="true">≡</span><span className="pd-nav-label">Chats</span></button>
-          <button type="button" className="pd-nav-item" onClick={goToProjects}><span className="pd-nav-icon" aria-hidden="true">‹</span><span className="pd-nav-label">Back to projects</span></button>
-          <button type="button" className="pd-nav-item admin-sidebar-collapse" onClick={() => setSidebarCollapsed(true)} aria-label="Collapse sidebar"><span className="pd-nav-icon" aria-hidden="true">«</span><span className="pd-nav-label">Collapse sidebar</span></button>
-        </div>
       </aside>
       <div className="admin-content">
       {/* v5: the project-sidebar-restore "Menu" button is removed entirely,
@@ -993,11 +991,11 @@ export function ProjectDashboard({ project, token, onBack, onBackToChats }) {
       <div className="project-topbar" aria-label="Dashboard top bar">
         <button type="button" className="pd-mobile-menu-btn" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation">☰</button>
       </div>
-      {/* No Back buttons in the hero: the top Chats / Projects buttons
-          were removed as duplicates. v4: the phone Menu side panel is
-          also gone. Chats and Back to projects live in the sidebar
-          foot, which is the drawer on phones (hamburger) and the rail
-          on desktop. onBack / onBackToChats are still used there. */}
+      {/* No Back buttons in the hero. Chats lives at the end of the
+          sidebar Main menu with a chat icon (Ahmad, 8 Dec 2026);
+          Back to projects and Collapse sidebar menu items were
+          removed the same day. The sidebar is the drawer on phones
+          (hamburger) and the rail on desktop. */}
       {tab === 'dashboard' && (
       <header className="admin-hero premium-hero pd-hero">
         <div className="premium-hero-main pd-hero-main">
