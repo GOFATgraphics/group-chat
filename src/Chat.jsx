@@ -295,6 +295,10 @@ export default function Chat({ session }) {
   const [clears, setClears] = useState({})
   const clearsRef = useRef(clears)
   clearsRef.current = clears
+  const [confirmClear, setConfirmClear] = useState(false)
+  useEffect(() => {
+    setConfirmClear(false)
+  }, [view])
   const [ownerPairs, setOwnerPairs] = useState([])
   const [lightbox, setLightbox] = useState(null) // { url, name, type } for the full-screen viewer
   const [uploadProgress, setUploadProgress] = useState({}) // draft id -> 0..1
@@ -2295,8 +2299,6 @@ export default function Chat({ session }) {
     if (viewRef.current.type === 'owner') return
     const v = viewRef.current
     const key = viewKey(v)
-    const name = v.type === 'group' ? (v.groupId ? groups[v.groupId]?.name ?? 'this group' : 'Group Chat') : profiles[v.peerId] ?? 'this chat'
-    if (!window.confirm(`Clear history in ${name}? Messages are removed from your view only. The other side keeps theirs, and the chat stays in your list.`)) return
     const { data } = await filterConversation(
       supabase.from('messages').select('id').order('id', { ascending: false }).limit(1),
       v,
@@ -2325,6 +2327,7 @@ export default function Chat({ session }) {
       // Storage unavailable: the boundary filter on cache read covers it.
     }
     setShowMembers(false)
+    setConfirmClear(false)
   }
 
   // ---- render --------------------------------------------------------------
@@ -3141,9 +3144,22 @@ export default function Chat({ session }) {
             )}
             {!isOwnerView && (
               <div className="group-actions">
-                <button className="danger" onClick={clearHistory}>
-                  Clear history
-                </button>
+                {confirmClear ? (
+                  <>
+                    <p className="setting-note">
+                      Clear history in {isGroup ? groupTitle : peerName}? Messages are removed from your view
+                      only. The other side keeps theirs, and the chat stays in your list.
+                    </p>
+                    <button className="danger" onClick={clearHistory}>
+                      Yes, clear history
+                    </button>
+                    <button onClick={() => setConfirmClear(false)}>Cancel</button>
+                  </>
+                ) : (
+                  <button className="danger" onClick={() => setConfirmClear(true)}>
+                    Clear history
+                  </button>
+                )}
               </div>
             )}
             {currentGroup && (
