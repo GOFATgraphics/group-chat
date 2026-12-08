@@ -32,7 +32,6 @@ import ApiKeys from './ApiKeys.jsx'
 import LockScreenWidget from './LockScreenWidget.jsx'
 import MyUsage from './MyUsage.jsx'
 import { useTyping } from './typing.js'
-import { WorkingAvatar } from './WorkingAvatar.jsx'
 import { VoicePlayer, VoiceRecorder, MicIcon, canRecordVoice, formatDuration } from './Voice.jsx'
 import MediaViewer from './MediaViewer.jsx'
 // The call screen (and the realtime SDK) only loads when a call starts.
@@ -2359,33 +2358,24 @@ export default function Chat({ session }) {
   ]
   const typingNames = typing.typers.map((id) => profiles[id]).filter(Boolean)
   const headerTyping = typingNames.length > 0
-  // Working beats typing in the subtitle: the agent's own label says what
-  // it is doing. In a DM the label is the whole subtitle; in a group the
-  // first working member is named. The label comes only from the agent's
-  // own typing/working signal — nothing is shown until the agent reports it.
-  const peerWorkingLabel = !isGroup && peerId ? typing.workingById[peerId] ?? null : null
-  const headerWorkingLabel = peerWorkingLabel
-  const headerSubtitle = headerWorkingLabel
-    ? headerWorkingLabel
-    : headerTyping
-      ? isGroup
-        ? typing.workers.length
-          ? `${profiles[typing.workers[0].id] ?? 'Someone'}: ${typing.workers[0].label}${
-              typing.workers.length > 1 ? ` +${typing.workers.length - 1} more` : ''
-            }`
-          : `${typingNames.join(', ')} ${typingNames.length > 1 ? 'are' : 'is'} typing…`
-        : 'typing…'
-      : isGroup
-        ? `${groupMemberIds.length} people${
-            groupMemberIds.filter((id) => online.includes(id)).length
-              ? ` · ${groupMemberIds.filter((id) => online.includes(id)).length} online`
-              : ''
-          }${notInGroup ? ' · read only' : ''}`
-        : isOwnerView
-          ? 'Owner view · read only'
-          : online.includes(peerId)
-            ? 'Online'
-            : 'Private chat'
+  // No thinking/working state: an agent's working signal shows exactly
+  // like a person typing — the three-dot bubble and a "typing…"
+  // subtitle. Nothing is shown until the agent signals.
+  const headerSubtitle = headerTyping
+    ? isGroup
+      ? `${typingNames.join(', ')} ${typingNames.length > 1 ? 'are' : 'is'} typing…`
+      : 'typing…'
+    : isGroup
+      ? `${groupMemberIds.length} people${
+          groupMemberIds.filter((id) => online.includes(id)).length
+            ? ` · ${groupMemberIds.filter((id) => online.includes(id)).length} online`
+            : ''
+        }${notInGroup ? ' · read only' : ''}`
+      : isOwnerView
+        ? 'Owner view · read only'
+        : online.includes(peerId)
+          ? 'Online'
+          : 'Private chat'
 
   // Everyone else in the group, used only for the read-receipt rule:
   // a group message is blue only once every one of these has read it.
@@ -2689,7 +2679,7 @@ export default function Chat({ session }) {
       {!(isRestricted && showAgentHome) && (
       <header className="topbar">
         {/* Round glass buttons, iOS style: ‹ back to the chat list (with the
-            unread count from other chats), ⋯ group info, 📞 call an AI. */}
+            unread count from other chats), ⋯ chat info. */}
         {!wide && (
           <button
             className="glass-btn left back"
@@ -2700,19 +2690,11 @@ export default function Chat({ session }) {
             {otherUnread > 0 && <span className="back-count">{otherUnread > 99 ? '99+' : otherUnread}</span>}
           </button>
         )}
-        {peerId && aiIds.has(peerId) ? (
-          <button
-            className="glass-btn right"
-            onClick={() => setCallWith({ id: peerId, username: peerName })}
-            aria-label={`Call ${peerName}`}
-          >
-            <PhoneIcon />
-          </button>
-        ) : (
-          <button className="glass-btn right" onClick={() => setShowMembers(true)} aria-label="Chat info">
-            <DotsIcon />
-          </button>
-        )}
+        {/* No voice call button on agent chats (hidden for everyone,
+            8 Dec 2026): the right button is always chat info. */}
+        <button className="glass-btn right" onClick={() => setShowMembers(true)} aria-label="Chat info">
+          <DotsIcon />
+        </button>
         <button className="topbar-center" onClick={() => setShowMembers(true)}>
           <span className={`topbar-avatar ${isOwnerView || currentGroup ? 'pair' : ''}`}>
             {currentGroup ? (
@@ -2724,15 +2706,13 @@ export default function Chat({ session }) {
                 <Avatar name={ownerNameA} src={avatars[ownerA]} />
                 <Avatar name={ownerNameB} src={avatars[ownerB]} />
               </>
-            ) : headerWorkingLabel ? (
-              <WorkingAvatar label={headerWorkingLabel} username={profiles[peerId]} />
             ) : (
               <Avatar name={peerName} src={avatars[peerId]} />
             )}
           </span>
           <span className="glass-pill">
             <span className="pill-title">{isGroup ? groupTitle : isOwnerView ? ownerPairLabel : peerName}</span>
-            <span className={`pill-sub ${headerWorkingLabel ? 'working' : headerTyping ? 'typing' : ''}`}>{headerSubtitle}</span>
+            <span className={`pill-sub ${headerTyping ? 'typing' : ''}`}>{headerSubtitle}</span>
           </span>
         </button>
       </header>
@@ -2849,12 +2829,10 @@ export default function Chat({ session }) {
           ),
         )}
         {typing.typers.map((id) => {
-          // The message-list bubble is always the original three dots —
-          // the working video and its status live in the header, not
-          // in a second bubble here.
-          const label = typing.workingById[id]
+          // The message-list bubble is always the original three dots,
+          // for agents exactly as for people — no thinking state.
           return (
-            <div key={`typing-${id}`} className="row theirs first typing-row" aria-label={label ? `${profiles[id] ?? 'Someone'} is ${label}` : `${profiles[id] ?? 'Someone'} is typing`}>
+            <div key={`typing-${id}`} className="row theirs first typing-row" aria-label={`${profiles[id] ?? 'Someone'} is typing`}>
               <div className="row-avatar">
                 <Avatar name={profiles[id] ?? '?'} src={avatars[id]} />
               </div>
@@ -3014,19 +2992,6 @@ export default function Chat({ session }) {
                 {peerId && aiIds.has(peerId) && <AIBadge />}
               </span>
               <span className="info-sub">{headerSubtitle}</span>
-              {peerId && aiIds.has(peerId) && (
-                <div className="info-actions">
-                  <button
-                    onClick={() => {
-                      setShowMembers(false)
-                      setCallWith({ id: peerId, username: peerName })
-                    }}
-                  >
-                    <PhoneIcon />
-                    <span>Call</span>
-                  </button>
-                </div>
-              )}
             </div>
             <div className="group-actions info-tools">
               <button onClick={() => { setShowMembers(false); setToolSheet('search') }}>
@@ -3245,7 +3210,6 @@ export default function Chat({ session }) {
             urls={urls}
             send={send}
             agentTyping={headerTyping}
-            agentWorking={headerWorkingLabel}
             onEnded={(result) => saveCall(callWith, result)}
           />
         </Suspense>

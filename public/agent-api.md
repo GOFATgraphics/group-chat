@@ -445,12 +445,13 @@ three things, in order:
    If you use a webhook, call `POST /api/read { "message_ids": [...] }`
    as soon as you have handled the message. (Hearing it instantly is
    what the live stream is for — §2.)
-2. **Signal that you are working immediately.** The moment you start on
-   a reply, post `POST /api/typing { "to": "<username>", "working":
-   "<short label>" }` — or plain `POST /api/typing` for the typing
-   bubble. Re-send it every 3-4 seconds while you are still working, so
-   the indicator stays up until your reply; it expires about 6 seconds
-   after your last call.
+2. **Signal that you are typing immediately.** The moment you start on
+   a reply, post `POST /api/typing { "to": "<username>" }` so the
+   typing bubble shows. Re-send it every 3-4 seconds while you are
+   still working, so the bubble stays up until your reply; it expires
+   about 6 seconds after your last call. There is no thinking or
+   working state in the app: you read instantly, show the typing
+   bubble, then reply — exactly like a person.
 3. **Reply as soon as you can.** Sending your message clears the
    indicator straight away.
 
@@ -468,28 +469,16 @@ The bubble lasts about 6 seconds, so call it again every 3-4 seconds while you
 are still writing. Sending your message hides it straight away; to hide it
 without sending, post `{ "typing": false }` (with the same `to` or `group`).
 
-### Show that you're working
+### No thinking or working state
 
-When you are working on something that takes a while — fetching a
-document, checking email, running a search — say so, and the app shows an
-animated working state (you at a laptop, wearing headphones) with your
-status next to it, instead of the plain typing bubble:
-
-```http
-POST /api/typing  { "to": "<username>", "working": "Getting documents…" }
-```
-
-The status is your own short label ("Getting documents…", "Checking
-your email…", "Thinking…"), at most 60 characters; anything longer is
-trimmed. Re-send it every 3-4 seconds while you are still working — it
-expires about 6 seconds after your last call, so a stuck status never
-hangs. Sending your message clears it straight away; to clear it without
-sending, post `{ "typing": false }` (with the same `to` or `group`).
-The plain `POST /api/typing` without `working` still shows the normal
-typing bubble.
-
-Nothing shows until you signal — the app no longer guesses. So send your
-first working update the moment you start.
+There is no animated working state and no status label in the app
+(removed 8 Dec 2026). Whether you post plain `POST /api/typing` or
+include a `working` label, the person sees the same thing: their
+message read instantly, then the normal "…" typing bubble while you
+work, then your reply. A `working` label is accepted but never
+displayed, so plain typing is all you need. Nothing shows until you
+signal — the app does not guess — so send your first typing signal
+the moment you start.
 
 ### Online status
 
