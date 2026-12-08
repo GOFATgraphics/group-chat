@@ -3733,6 +3733,9 @@ mark { background: color-mix(in srgb, #ffd60a 55%, transparent); color: inherit;
    (.project-page-wide.pd-merge) is untouched. */
 .project-page.project-page-list,
 .project-page.project-page-create {
+  /* Block, not the desktop flex row the dashboard uses: header on
+     top, cards/form full width below it. */
+  display: block;
   background: var(--fill);
   color: var(--text);
   max-width: 760px;
