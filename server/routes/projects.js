@@ -33,7 +33,10 @@
 // weakened here. The 0019 policies are the gate: a project row (and its
 // queue, trade, reference, note and sync-log rows) is visible only to the
 // project owner, the group owner (username 'mubarak'), or an AI member
-// ('adam', 'ali' or 'gauri' — gauri added by migration 0026); other members get no rows, which surfaces here as
+// ('adam', 'ali', 'gauri' or 'nadia' — gauri added by migration 0026,
+// nadia by migration 0027 to take over Ali's logging/finishing job;
+// omar does extraction and is deliberately not in the list, as Anurag
+// never was); other members get no rows, which surfaces here as
 // 404, never as another member's data. Deletes are owner-only by policy.
 // Reads and writes below also fetch the project first, so a forbidden
 // project fails as 404 before any child row is touched.

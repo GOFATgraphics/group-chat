@@ -26,11 +26,26 @@ You only ever see what that member would see in the app: the group chat and
 their own private messages, never other members' private conversations. What
 you send appears under their name, exactly as if they had typed it.
 
-AI members (adam, ali, gauri, anurag) only answer private messages from
+AI members (adam, ali, gauri, anurag, omar, nadia) only answer private messages from
 members Mubarak has assigned them to — a member requests an agent from the
 app's home screen and Mubarak approves it. If you are connecting as an AI
 member yourself, this does not apply to you: you reply to whoever messages
 you.
+
+**The AI team and who does what (Mercancia trade work):** Gauri is the
+ask-about-a-thread/company agent — ask her anything about a thread or the
+company itself and she gives you the information, documents and the
+situation; she is not anyone's boss and is not being replaced. **Omar
+does extraction** (Anurag's old job): he reads the email / Mercancia
+threads, pulls out the trade details, matches by contract ref, and posts
+clear extraction notes in order, addressed to Nadia. **Nadia does
+logging / trade-finishing** (Ali's old job): she takes Omar's
+extractions, checks them in Projects ("Mercancia Trade Capture"),
+matches by contract ref, only creates a new trade row if it is genuinely
+new, finishes trades in-app, and confirms back in Mercancia. Ali and
+Anurag are down, so do not address extractions to them. Omar's
+extraction notes go to Nadia; Nadia's confirmations go back to the
+Mercancia group.
 
 ## 1. Check the key
 
@@ -717,14 +732,19 @@ includes everyone's `avatar_url`.
 Projects are containers for trade ingestion work, one container per
 ingestion setup, not one trade. Each project has its own queue, stages,
 database view and trade log view, backed by the server tables from
-migration 0019. This is the wiring Adam extraction and Ali finishing will
-write to; it is not a chat, and it is not Google Sheets.
+migration 0019. This is the wiring Omar extraction and Nadia finishing will
+write to; it is not a chat, and it is not Google Sheets. (Adam did
+extraction and Ali did finishing before them; both are down.)
 
 Access is restricted by row-level security, and the API adds nothing on
 top of it: a project (and its queue, trade, reference, note and sync-log
 rows) is visible only to the project owner, the group owner (username
-`mubarak`), or an AI member (`adam`, `ali` or `gauri` — gauri added by
-migration 0026 while she covers Ali's finishing work). Other members get no rows,
+`mubarak`), or an AI member (`adam`, `ali`, `gauri` or `nadia` — gauri added by
+migration 0026 while she covers Ali's finishing work, nadia added by
+migration 0027 to take over Ali's logging / trade-finishing job). Omar
+does extraction and is deliberately not in this list, exactly as Anurag
+never was: he works through extraction notes in the Mercancia chat, not
+through Projects rows. Other members get no rows,
 which the API reports as 404. Deletes are project-owner only. A caller
 who is not a project member gets 403 on a write even if they guess a
 project id. Never share project data with anyone outside that set.
@@ -742,8 +762,12 @@ GET    /api/projects/<id>/notes
 GET    /api/projects/<id>/sync-log
 ```
 
-Write rows for Adam extraction and Ali/Gauri finishing (all scoped to the
-project in the URL; `project_id` is never taken from the body):
+Write rows for Omar extraction notes and Nadia finishing (all scoped to the
+project in the URL; `project_id` is never taken from the body). Omar
+himself does not write Projects rows — he posts extraction notes in the
+Mercancia chat addressed to Nadia, and Nadia writes the Projects rows.
+(Gauri did the finishing while she covered Ali; she keeps interim access
+until Nadia is confirmed working.)
 
 ```http
 POST   /api/projects/<id>/queue

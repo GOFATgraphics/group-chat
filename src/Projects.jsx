@@ -20,7 +20,9 @@ import './premium-dashboard-merge.css'
 // browser localStorage. Every request runs as the signed-in caller under
 // the normal row-level security rules: a project is visible only to its
 // owner, the group owner (username 'mubarak'), or an AI member ('adam',
-// 'ali' or 'gauri'); other members get no rows.
+// 'ali', 'gauri' or 'nadia' — nadia added by migration 0027 to take over
+// Ali's logging/finishing job; omar does extraction and is not in the
+// list, as Anurag never was); other members get no rows.
 // SYNC ARCHITECTURE (read before changing this file): the app and
 // Vercel have NO Google credentials for the user's account, so this
 // page NEVER writes to Google Sheets, Drive, or Apps Script directly.
