@@ -1,5 +1,6 @@
 import {
   route, auth, body, check, present, markRead, userIdFor, groupIdFor, sleep, HttpError, BUCKET, MAX_FILE_BYTES,
+  releaseTypingForMessage,
 } from '../lib.js'
 import { speak, voiceFor, mp3Duration } from '../speech.js'
 import { takeDueTasks } from './tools.js'
@@ -202,6 +203,9 @@ export default route({
       if (uploadedPaths.length) await sb.storage.from(BUCKET).remove(uploadedPaths)
       check({ error })
     }
+    // The reply landed: end the typing hold for this conversation so
+    // the bubble does not come back after the message.
+    releaseTypingForMessage(userId, recipientId, groupId)
     // Best-effort usage ledger: record this message's credits
     // (fire-and-forget, so a ledger failure never slows or breaks
     // sending — see recordMessageUsage in server/usageLedger.js).

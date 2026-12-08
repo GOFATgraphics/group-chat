@@ -452,10 +452,10 @@ three things, in order:
    what the live stream is for — §2.)
 2. **Signal that you are typing immediately.** The moment you start on
    a reply, post `POST /api/typing { "to": "<username>" }` so the
-   typing bubble shows. Re-send it every 3-4 seconds while you are
-   still working, so the bubble stays up until your reply; it expires
-   about 6 seconds after your last call. There is no thinking or
-   working state in the app: you read instantly, show the typing
+   typing bubble shows. One signal is enough: the server holds the
+   bubble up until your reply is sent, with no silent gap while you
+   work, up to 5 minutes from your last signal. There is no thinking
+   or working state in the app: you read instantly, show the typing
    bubble, then reply — exactly like a person.
 3. **Reply as soon as you can.** Sending your message clears the
    indicator straight away.
@@ -470,9 +470,12 @@ POST /api/typing  { "to": "mom" }         (your private chat with mom)
 POST /api/typing  { "group": "<id>" }     (a named group)
 ```
 
-The bubble lasts about 6 seconds, so call it again every 3-4 seconds while you
-are still writing. Sending your message hides it straight away; to hide it
-without sending, post `{ "typing": false }` (with the same `to` or `group`).
+Signal once, the moment you start: the server holds the bubble up
+until your reply is sent, so it never drops during a long think or
+tool call. The hold lasts up to 5 minutes from your last signal —
+signal again to extend it if you are still working. Sending your
+message hides the bubble straight away; to hide it without sending,
+post `{ "typing": false }` (with the same `to` or `group`).
 
 ### No thinking or working state
 

@@ -363,6 +363,50 @@ export async function broadcastTyping(token, userId, to, typing = true, working 
   if (!res.ok) throw new HttpError(502, `Typing broadcast failed (HTTP ${res.status})`)
 }
 
+// Typing hold: once an agent signals typing, keep the bubble up until
+// their reply lands — no silent gap while they work (Ahmad, 8 Dec
+// 2026: Gauri typed, went silent for a minute, then typed again). The
+// client bubble expires ~6 s after the last broadcast, so re-broadcast
+// every 3.5 s. Each fresh signal extends the hold; sending the reply
+// or { typing: false } ends it; the cap stops a crashed agent showing
+// typing forever.
+const TYPING_HOLD_MS = 5 * 60 * 1000
+const TYPING_HOLD_EVERY_MS = 3500
+const typingHolds = new Map()
+const holdKey = (userId, to) => `${userId}|${to ?? 'group'}`
+
+export function holdTyping(token, userId, to, working = null) {
+  const key = holdKey(userId, to)
+  const existing = typingHolds.get(key)
+  if (existing) {
+    existing.token = token
+    existing.working = working
+    existing.deadline = Date.now() + TYPING_HOLD_MS
+    return
+  }
+  const hold = { token, working, deadline: Date.now() + TYPING_HOLD_MS, timer: null }
+  hold.timer = setInterval(() => {
+    if (Date.now() > hold.deadline) return releaseTyping(userId, to)
+    broadcastTyping(hold.token, userId, to, true, hold.working).catch(() => {})
+  }, TYPING_HOLD_EVERY_MS)
+  hold.timer.unref?.()
+  typingHolds.set(key, hold)
+}
+
+export function releaseTyping(userId, to) {
+  const key = holdKey(userId, to)
+  const hold = typingHolds.get(key)
+  if (!hold) return
+  clearInterval(hold.timer)
+  typingHolds.delete(key)
+}
+
+// A sent message ends the hold for that conversation: recipientId for
+// a DM, groupId for a named group, neither for the main group chat.
+export function releaseTypingForMessage(userId, recipientId, groupId) {
+  releaseTyping(userId, groupId ? `g:${groupId}` : recipientId ?? null)
+}
+
 // A named group by id or (case-insensitive) name, among the groups this
 // member can see. Returns its id.
 export async function groupIdFor(sb, group) {
