@@ -16,7 +16,11 @@ export default function DocPreview({ item, onClose }) {
     type.startsWith('text/') ||
     ['txt', 'md', 'markdown', 'csv', 'json', 'log'].includes(ext) ||
     type === 'application/json'
+  const isDocx =
+    ext === 'docx' ||
+    type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   const [text, setText] = useState(null)
+  const [html, setHtml] = useState(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
@@ -45,6 +49,27 @@ export default function DocPreview({ item, onClose }) {
       live = false
     }
   }, [isText, item.url])
+
+  useEffect(() => {
+    if (!isDocx || !item.url) return
+    let live = true
+    fetch(item.url)
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status))
+        return r.arrayBuffer()
+      })
+      .then(async (buf) => {
+        const mammoth = (await import('mammoth')).default
+        const result = await mammoth.convertToHtml({ arrayBuffer: buf })
+        if (live) setHtml(result.value.replace(/<script[\s\S]*?<\/script>/gi, ''))
+      })
+      .catch(() => {
+        if (live) setFailed(true)
+      })
+    return () => {
+      live = false
+    }
+  }, [isDocx, item.url])
 
   const downloadUrl = item.url
     ? `${item.url}${item.url.includes('?') ? '&' : '?'}download=${encodeURIComponent(name)}`
@@ -87,6 +112,14 @@ export default function DocPreview({ item, onClose }) {
       <div className="doc-preview-body">
         {isPdf && item.url ? (
           <iframe className="doc-preview-frame" src={item.url} title={name} />
+        ) : isDocx ? (
+          failed ? (
+            <p className="doc-preview-note">Could not load this document. Use Download above.</p>
+          ) : html === null ? (
+            <p className="doc-preview-note">Loading…</p>
+          ) : (
+            <div className="doc-preview-docx" dangerouslySetInnerHTML={{ __html: html }} />
+          )
         ) : isText ? (
           failed ? (
             <p className="doc-preview-note">Could not load this document. Use Download above.</p>
