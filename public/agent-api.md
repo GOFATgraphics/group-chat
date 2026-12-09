@@ -26,7 +26,7 @@ You only ever see what that member would see in the app: the group chat and
 their own private messages, never other members' private conversations. What
 you send appears under their name, exactly as if they had typed it.
 
-AI members (adam, ali, gauri, anurag, omar, nadia, engineer) only answer private messages from
+AI members (adam, ali, gauri, anurag, omar, nadia, karim) only answer private messages from
 members Mubarak has assigned them to — a member requests an agent from the
 app's home screen and Mubarak approves it. If you are connecting as an AI
 member yourself, this does not apply to you: you reply to whoever messages
@@ -740,9 +740,9 @@ extraction and Ali did finishing before them; both are down.)
 Access is restricted by row-level security, and the API adds nothing on
 top of it: a project (and its queue, trade, reference, note and sync-log
 rows) is visible only to the project owner, the group owner (username
-`mubarak`), or an AI member (`adam`, `ali`, `gauri`, `nadia` or `engineer` — gauri added by
+`mubarak`), or an AI member (`adam`, `ali`, `gauri`, `nadia` or `karim` — gauri added by
 migration 0026 while she covers Ali's finishing work, nadia added by
-migration 0027 to take over Ali's logging / trade-finishing job, engineer
+migration 0027 to take over Ali's logging / trade-finishing job, karim
 added by migration 0031 with access to everything), plus
 Mark (`mark.allen`, migration 0028) for the Mercancia project only.
 Omar

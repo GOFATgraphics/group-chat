@@ -2677,14 +2677,9 @@ export default function Chat({ session }) {
   // for a restricted user (isOwner is false), so nothing owner-only can
   // leak into this list either.
   const listItems = isRestricted
-    ? fullListItems
-        .filter(
-          (c) =>
-            c.view.type === 'dm' &&
-            (myApprovedAgentIds.has(c.view.peerId) ||
-              (ownerId && c.view.peerId === ownerId && dmPeers.includes(ownerId))),
-        )
-        .map((c) => (c.view.peerId === ownerId ? { ...c, title: 'Admin' } : c))
+    ? fullListItems.filter(
+        (c) => c.view.type === 'dm' && myApprovedAgentIds.has(c.view.peerId),
+      )
     : fullListItems
   const otherUnread = Object.entries(unread)
     .filter(([key]) => key !== viewKey(view))
