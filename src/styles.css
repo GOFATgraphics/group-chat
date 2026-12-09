@@ -3873,3 +3873,9 @@ button.bubble.file {
   text-align: left;
   cursor: pointer;
 }
+button.doc-preview-download {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}

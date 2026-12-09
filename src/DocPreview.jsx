@@ -50,6 +50,27 @@ export default function DocPreview({ item, onClose }) {
     ? `${item.url}${item.url.includes('?') ? '&' : '?'}download=${encodeURIComponent(name)}`
     : undefined
 
+  // Download without leaving the app: fetch the file and save it
+  // directly, instead of navigating to it in a browser tab.
+  async function download() {
+    if (!item.url) return
+    try {
+      const r = await fetch(item.url)
+      if (!r.ok) throw new Error(String(r.status))
+      const blob = await r.blob()
+      const href = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = href
+      a.download = name
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(href), 4000)
+    } catch {
+      window.open(downloadUrl, '_blank', 'noreferrer')
+    }
+  }
+
   return (
     <div className="doc-preview" role="dialog" aria-label={`Preview of ${name}`}>
       <div className="doc-preview-bar">
@@ -58,9 +79,9 @@ export default function DocPreview({ item, onClose }) {
         </button>
         <span className="doc-preview-name">{name}</span>
         {downloadUrl && (
-          <a className="doc-preview-download" href={downloadUrl} target="_blank" rel="noreferrer">
+          <button type="button" className="doc-preview-download" onClick={download}>
             Download
-          </a>
+          </button>
         )}
       </div>
       <div className="doc-preview-body">
