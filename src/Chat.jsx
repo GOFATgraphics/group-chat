@@ -34,6 +34,7 @@ import MyUsage from './MyUsage.jsx'
 import { useTyping } from './typing.js'
 import { VoicePlayer, VoiceRecorder, MicIcon, canRecordVoice, formatDuration } from './Voice.jsx'
 import MediaViewer from './MediaViewer.jsx'
+import DocPreview from './DocPreview.jsx'
 // The call screen (and the realtime SDK) only loads when a call starts.
 // The bridge screen is the live call now: it talks to the real agent turn
 // by turn (voice note out, spoken reply back). The old realtime CallScreen
@@ -301,6 +302,7 @@ export default function Chat({ session }) {
   }, [view])
   const [ownerPairs, setOwnerPairs] = useState([])
   const [lightbox, setLightbox] = useState(null) // { url, name, type } for the full-screen viewer
+  const [docPreview, setDocPreview] = useState(null) // { url, name, type, size } in-app document preview
   const [uploadProgress, setUploadProgress] = useState({}) // draft id -> 0..1
   // Jump to latest: shown only while the user has scrolled up away from
   // the bottom. It never force-scrolls while reading older messages;
@@ -2925,6 +2927,7 @@ export default function Chat({ session }) {
               onReact={(emoji) => toggleReaction(item.msg.id, emoji)}
               onDelete={() => deleteMessage(item.msg)}
               onOpenImage={setLightbox}
+              onOpenDoc={setDocPreview}
               onMediaLoad={scrollToBottom}
               onImageError={retryImage}
               poll={polls[item.msg.id]}
@@ -3032,6 +3035,7 @@ export default function Chat({ session }) {
                   replyOriginal={replyTo.reply_to_id ? originals.get(replyTo.reply_to_id) ?? null : undefined}
                   highlightMentions={isGroup}
                   onOpenImage={setLightbox}
+                  onOpenDoc={setDocPreview}
                   onMediaLoad={() => {}}
                   tickState={null}
                 />
@@ -3329,6 +3333,7 @@ export default function Chat({ session }) {
           onReply={lightbox.msg && !readOnly ? () => startReply(lightbox.msg) : undefined}
         />
       )}
+      {docPreview && <DocPreview item={docPreview} onClose={() => setDocPreview(null)} />}
       {callWith && (
         <Suspense fallback={<div className="call-screen" />}>
           <BridgeCallScreen
@@ -3369,6 +3374,7 @@ function Message({
   onReact,
   onDelete,
   onOpenImage,
+  onOpenDoc,
   onMediaLoad,
   onImageError,
   replyOriginal,
@@ -3692,19 +3698,18 @@ function Message({
                   )
                 }
                 return (
-                  <a
+                  <button
+                    type="button"
                     key={a.attachment_path ?? i}
                     className="bubble file media-grid-item"
-                    href={aUrl ? `${aUrl}&download=${encodeURIComponent(a.attachment_name ?? 'file')}` : undefined}
-                    target="_blank"
-                    rel="noreferrer"
+                    onClick={() => aUrl && onOpenDoc?.({ url: aUrl, name: a.attachment_name ?? 'file', type: aType, size: a.attachment_size })}
                   >
                     <FileIcon />
                     <span className="file-info">
                       <span className="file-name">{a.attachment_name}</span>
                       <span className="file-size">{formatSize(a.attachment_size)}</span>
                     </span>
-                  </a>
+                  </button>
                 )
               })}
             </div>
@@ -3744,18 +3749,17 @@ function Message({
             </div>
           )}
           {isFile && (
-            <a
+            <button
+              type="button"
               className={`bubble file ${tail(!msg.content)}`}
-              href={url ? `${url}&download=${encodeURIComponent(msg.attachment_name ?? 'file')}` : undefined}
-              target="_blank"
-              rel="noreferrer"
+              onClick={() => url && onOpenDoc?.({ url, name: msg.attachment_name ?? 'file', type: msg.attachment_type ?? '', size: msg.attachment_size })}
             >
               <FileIcon />
               <span className="file-info">
                 <span className="file-name">{msg.attachment_name}</span>
                 <span className="file-size">{formatSize(msg.attachment_size)}</span>
               </span>
-            </a>
+            </button>
           )}
           {isCall && <CallCard msg={msg} tail={tail(true)} />}
           {poll ? (

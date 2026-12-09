@@ -3800,3 +3800,76 @@ mark { background: color-mix(in srgb, #ffd60a 55%, transparent); color: inherit;
   .project-page-list .project-header h1,
   .project-page-create .project-header h1 { font-size: 30px; }
 }
+
+/* In-app document preview */
+.doc-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg, #fff);
+  color: var(--text, #111);
+}
+.doc-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px;
+  border-bottom: 1px solid var(--border, rgba(0, 0, 0, 0.12));
+}
+.doc-preview-close {
+  border: 0;
+  background: var(--fill, rgba(0, 0, 0, 0.06));
+  color: inherit;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 15px;
+  cursor: pointer;
+  flex: none;
+}
+.doc-preview-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.doc-preview-download {
+  color: #0a84ff;
+  font-weight: 600;
+  text-decoration: none;
+  flex: none;
+}
+.doc-preview-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.doc-preview-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+.doc-preview-text {
+  margin: 0;
+  padding: 16px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.doc-preview-note {
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--muted, #666);
+}
+button.bubble.file {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
