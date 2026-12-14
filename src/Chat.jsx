@@ -34,6 +34,7 @@ import { useTyping } from './typing.js'
 import { VoicePlayer, VoiceRecorder, MicIcon, canRecordVoice, formatDuration } from './Voice.jsx'
 import MediaViewer from './MediaViewer.jsx'
 import DocPreview from './DocPreview.jsx'
+import LinkPreview, { firstPreviewUrl } from './LinkPreview.jsx'
 // The call screen (and the realtime SDK) only loads when a call starts.
 // The bridge screen is the live call now: it talks to the real agent turn
 // by turn (voice note out, spoken reply back). The old realtime CallScreen
@@ -3485,6 +3486,8 @@ function Message({
   const isFile = !hasMulti && msg.attachment_path && !isMedia && !isVoice
   // An image link in the text (e.g. an AI's generated image) shows as a picture.
   const linkedImages = useMemo(() => (msg.call_duration != null ? [] : imageLinksIn(msg.content)), [msg.content, msg.call_duration])
+  const previewUrl = useMemo(() => (msg.call_duration != null || msg.attachment_path ? null : firstPreviewUrl(msg.content)), [msg.content, msg.call_duration, msg.attachment_path])
+  const onlyPreviewUrl = Boolean(previewUrl && msg.content?.trim() === previewUrl)
   const shownText = useMemo(() => withoutMarkdownImages(msg.content), [msg.content])
   // A scheduled reminder ("⏰ Reminder: …") or a poll still loading ("📊 …")
   // shows an icon header instead of the emoji.
@@ -3757,12 +3760,12 @@ function Message({
           {isCall && <CallCard msg={msg} tail={tail(true)} />}
           {poll ? (
             <PollCard poll={poll} myId={myId} profiles={profiles} avatars={avatars} Avatar={Avatar} readOnly={readOnly} mine={mine} onChange={onPollChange} onError={onPollError} />
-          ) : shownText && !isCall && (jumbo ? (
+          ) : shownText && !onlyPreviewUrl && !isCall && (jumbo ? (
             <div className={`jumbo-emoji n${jumbo}`} title={new Date(msg.created_at).toLocaleString()}>
               {shownText.trim()}
             </div>
           ) : (
-            <div className={`bubble ${tail(!linkedImages.length)} ${special ? `special ${special}` : ''}`} title={new Date(msg.created_at).toLocaleString()}>
+            <div className={`bubble ${tail(!linkedImages.length && !previewUrl)} ${special ? `special ${special}` : ''}`} title={new Date(msg.created_at).toLocaleString()}>
               {special === 'reminder' && (
                 <span className="special-head">
                   <AlarmIcon size={15} /> Reminder
@@ -3795,6 +3798,7 @@ function Message({
             />
           ))}
 
+          {previewUrl && <LinkPreview url={previewUrl} onLoad={onMediaLoad} />}
           {grouped.length > 0 && (
             <button
               className={`tapback ${iReacted ? 'reacted' : ''}`}

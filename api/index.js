@@ -24,6 +24,7 @@ import tools from '../server/routes/tools.js'
 import avatar from '../server/routes/avatar.js'
 import realtimeToken from '../server/routes/realtime-token.js'
 import stream from '../server/routes/stream.js'
+import linkPreview from '../server/routes/link-preview.js'
 import { own as usage, all as usageAll, bars as usageBars, balance as usageBalance, grant as usageGrant } from '../server/routes/usage.js'
 import { projects, project, subcollection, item } from '../server/routes/projects.js'
 
@@ -50,6 +51,7 @@ const exact = {
   avatar,
   'realtime/token': realtimeToken,
   'messages/stream': stream,
+  'link-preview': linkPreview,
   usage,
   'usage/all': usageAll,
   'usage/bars': usageBars,
