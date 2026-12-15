@@ -14,12 +14,17 @@ export default function DocPreview({ item, onClose }) {
   const isPdf = type === 'application/pdf' || ext === 'pdf'
   const isText =
     type.startsWith('text/') ||
-    ['txt', 'md', 'markdown', 'csv', 'json', 'log'].includes(ext) ||
+    ['txt', 'md', 'markdown', 'json', 'log'].includes(ext) ||
     type === 'application/json'
+  const isSheet =
+    ['xlsx', 'xls', 'xlsm', 'ods', 'csv'].includes(ext) ||
+    type.includes('spreadsheet') || type === 'application/vnd.ms-excel'
   const isDocx =
     ext === 'docx' ||
     type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   const [text, setText] = useState(null)
+  const [sheets, setSheets] = useState(null)
+  const [activeSheet, setActiveSheet] = useState(0)
   const [html, setHtml] = useState(null)
   const [failed, setFailed] = useState(false)
 
@@ -71,6 +76,24 @@ export default function DocPreview({ item, onClose }) {
     }
   }, [isDocx, item.url])
 
+  useEffect(() => {
+    if (!isSheet || !item.url) return
+    let live = true
+    fetch(item.url)
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer() })
+      .then(async (buf) => {
+        const XLSX = await import('xlsx')
+        const wb = XLSX.read(buf, { type: 'array' })
+        const parsed = wb.SheetNames.map((sheetName) => ({
+          name: sheetName,
+          rows: XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '', blankrows: false }).slice(0, 1000),
+        }))
+        if (live) setSheets(parsed)
+      })
+      .catch(() => { if (live) setFailed(true) })
+    return () => { live = false }
+  }, [isSheet, item.url])
+
   const downloadUrl = item.url
     ? `${item.url}${item.url.includes('?') ? '&' : '?'}download=${encodeURIComponent(name)}`
     : undefined
@@ -110,7 +133,33 @@ export default function DocPreview({ item, onClose }) {
         )}
       </div>
       <div className="doc-preview-body">
-        {isPdf && item.url ? (
+        {isSheet ? (
+          failed ? (
+            <p className="doc-preview-note">Could not load this spreadsheet. Use Download above.</p>
+          ) : sheets === null ? (
+            <p className="doc-preview-note">Loading spreadsheet…</p>
+          ) : (
+            <div className="sheet-preview">
+              {sheets.length > 1 && (
+                <div className="sheet-tabs">
+                  {sheets.map((sh, i) => (
+                    <button key={sh.name} type="button" className={i === activeSheet ? 'active' : ''} onClick={() => setActiveSheet(i)}>{sh.name}</button>
+                  ))}
+                </div>
+              )}
+              <div className="sheet-table-wrap">
+                <table className="sheet-table">
+                  <tbody>
+                    {(sheets[activeSheet]?.rows ?? []).map((row, ri) => (
+                      <tr key={ri}>{row.map((cell, ci) => ri === 0 ? <th key={ci}>{String(cell)}</th> : <td key={ci}>{String(cell)}</td>)}</tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!(sheets[activeSheet]?.rows?.length) && <p className="doc-preview-note">This sheet is empty.</p>}
+              </div>
+            </div>
+          )
+        ) : isPdf && item.url ? (
           <iframe className="doc-preview-frame" src={item.url} title={name} />
         ) : isDocx ? (
           failed ? (

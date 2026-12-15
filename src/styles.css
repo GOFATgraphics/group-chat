@@ -3904,3 +3904,11 @@ button.doc-preview-download {
 .link-preview.loading { height:92px; }
 .link-preview.loading span { display:block; height:100%; background:linear-gradient(100deg,transparent,rgba(255,255,255,.18),transparent); animation:link-preview-shimmer 1.2s infinite; }
 @keyframes link-preview-shimmer { from{transform:translateX(-100%)} to{transform:translateX(100%)} }
+.sheet-preview{display:flex;flex-direction:column;height:100%;min-height:0}
+.sheet-tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--border,#ddd)}
+.sheet-tabs button{border:1px solid var(--border,#ddd);background:var(--gray-bubble);color:var(--text);border-radius:999px;padding:5px 12px;white-space:nowrap;cursor:pointer}
+.sheet-tabs button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.sheet-table-wrap{overflow:auto;flex:1;-webkit-overflow-scrolling:touch}
+.sheet-table{border-collapse:collapse;font-size:13px;min-width:100%}
+.sheet-table th,.sheet-table td{border:1px solid rgba(127,127,127,.25);padding:6px 9px;text-align:left;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.sheet-table th{position:sticky;top:0;background:var(--gray-bubble);font-weight:650;z-index:1}
