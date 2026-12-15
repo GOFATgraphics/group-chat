@@ -2702,7 +2702,7 @@ export default function Chat({ session }) {
   }
 
   if (projectScreen) {
-    if (projectScreen.page === 'list' || (projectScreen.page === 'create' && isRestricted)) {
+    if (!isRestricted && projectScreen.page === 'list') {
       return (
         <>
           <ProjectsList
@@ -2747,7 +2747,7 @@ export default function Chat({ session }) {
           // shows only when the projects fetch returned a project for
           // them (RLS decides — Mark has the Mercancia project, other
           // restricted users get an empty list and no entry).
-          onOpenProjects={!isRestricted || projects.length > 0 ? openProjects : null}
+          onOpenProjects={isRestricted ? null : openProjects}
           onOpenUsage={isRestricted ? null : openUsage}
           items={listItems}
           me={me.username}
